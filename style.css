@@ -258,6 +258,32 @@ body:has(.side-panel-wrapper.collapsed:not(:hover)) .main-container {
   box-shadow: inset 0 0 0 1px #aaaaaa;
 }
 
+.menu-toggle {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  text-align: left;
+  padding: 3px 7px;
+}
+
+.menu-check {
+  display: inline-block;
+  width: 10px;
+  font-size: 11px;
+  line-height: 1;
+  visibility: hidden;
+}
+
+.menu-toggle[aria-pressed='true'] .menu-check {
+  visibility: visible;
+}
+
+.menu-state {
+  margin-left: auto;
+  color: #555555;
+  font-size: 10px;
+}
+
 .settings-section {
   display: flex;
   flex-direction: column;

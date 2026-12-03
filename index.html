@@ -118,8 +118,14 @@
           <button id="menu-abort" class="game-btn" disabled>Abort</button>
         </div>
         <div class="controls-row">
-          <button id="menu-sound" class="game-btn">Sound: On</button>
-          <button id="menu-music" class="game-btn">BGM: On</button>
+          <button id="menu-sound" class="game-btn menu-toggle" aria-pressed="true">
+            <span class="menu-check">✓</span><span>Sound</span>
+            <span class="menu-state" id="soundState">On</span>
+          </button>
+          <button id="menu-music" class="game-btn menu-toggle" aria-pressed="true">
+            <span class="menu-check">✓</span><span>BGM</span>
+            <span class="menu-state" id="musicState">On</span>
+          </button>
           <div class="settings-section">
             <label for="layoutSelect">Layout:</label>
             <div class="select-wrap">
@@ -129,7 +135,7 @@
               </select>
             </div>
           </div>
-          <button id="menu-stage" class="game-btn">Select Stage</button>
+          <button id="menu-stage" class="game-btn">Select Stage...</button>
         </div>
         <div class="controls-row">
           <div class="controls-help">

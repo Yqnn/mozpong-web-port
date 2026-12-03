@@ -65,6 +65,7 @@ const DEFAULT_PREF = {
   stages: [5, 5, 5, 5, 5],
   maxStage: 1,
   lastHighScoreName: 'MozMoz',
+  lastStageSelection: 1,
 };
 
 function loadPref() {
@@ -78,6 +79,12 @@ function loadPref() {
   // dialog at +0x53E and pre-fills the next dialog from it.  ResetPref seeds
   // it from the localized default ("MozMoz" in the English resources).
   if (typeof p.lastHighScoreName !== 'string') p.lastHighScoreName = 'MozMoz';
+  p.lastStageSelection = Math.trunc(Number(p.lastStageSelection));
+  if (!Number.isFinite(p.lastStageSelection) || p.lastStageSelection < 1) {
+    p.lastStageSelection = 1;
+  } else if (p.lastStageSelection > 32) {
+    p.lastStageSelection = 32;
+  }
   G.pref = p;
   G.pref.nextExtra = 100000;
 }
@@ -542,8 +549,16 @@ function updateMenuBar() {
   const sound = document.getElementById('menu-sound');
   const music = document.getElementById('menu-music');
   const layoutSelect = document.getElementById('layoutSelect');
-  if (sound) sound.textContent = `Sound: ${G.pref.sound ? 'On' : 'Off'}`;
-  if (music) music.textContent = `BGM: ${G.pref.music ? 'On' : 'Off'}`;
+  if (sound) {
+    sound.setAttribute('aria-pressed', String(!!G.pref.sound));
+    const state = document.getElementById('soundState');
+    if (state) state.textContent = G.pref.sound ? 'On' : 'Off';
+  }
+  if (music) {
+    music.setAttribute('aria-pressed', String(!!G.pref.music));
+    const state = document.getElementById('musicState');
+    if (state) state.textContent = G.pref.music ? 'On' : 'Off';
+  }
   if (layoutSelect) layoutSelect.value = layoutMode;
 
   const panel = document.getElementById('sidePanelWrapper');
@@ -579,9 +594,12 @@ function toggleMusic() {
 function selectStage() {
   let max = Math.min(32, Math.max(1, G.pref.maxStage));
   if (G.pref.maxStage >= 32) max = 32;
-  const value = prompt(`Start at stage (1-${max}):`, '1');
+  const last = Math.max(1, Math.min(max, G.pref.lastStageSelection || 1));
+  const value = prompt(`Start at stage (1-${max}):`, String(last));
   if (value === null) return;
   const stage = Math.max(1, Math.min(max, parseInt(value, 10) || 1));
+  G.pref.lastStageSelection = stage;
+  savePref();
   newGame(stage);
 }
 
