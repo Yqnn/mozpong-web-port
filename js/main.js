@@ -668,7 +668,7 @@ async function boot() {
   audio = new AudioEngine(assets.manifest);
   audio.init();
   setAssets(assets, audio);
-  initResources(assets.fork);
+  initResources(assets.gameData);
   MakeMathTbl();
   LoadSounds();
   InitAllSprite();

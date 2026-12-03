@@ -362,7 +362,7 @@ export function LoadSounds() {
     ['kingHit', 'KingHit'], ['oh', 'Oh'], ['yahoo', 'Yahoo'], ['newHero', 'NewHero'],
   ];
   for (const [key, name] of names) {
-    G.sounds[key] = assets.fork.idByName('snd ', name) ?? 0;
+    G.sounds[key] = assets.gameData.idByName('snd ', name) ?? 0;
   }
 }
 
@@ -2438,20 +2438,20 @@ export function MakeMathTbl() {
   }
 }
 
-export function initResources(fork) {
+export function initResources(gameData) {
   G.dfTy = [];
   G.egps = [];
   for (let i = 0; i < 32; i++) {
-    G.dfTy[i] = fork.get('DfTy', 128 + i);
-    G.egps[i] = fork.get('EgPS', 128 + i);
+    G.dfTy[i] = gameData.get('DfTy', 128 + i);
+    G.egps[i] = gameData.get('EgPS', 128 + i);
   }
-  G.egpsGameOver = fork.get('EgPS', 228);
-  G.rankLabels = fork.getStringList(130, assets.japanese);
+  G.egpsGameOver = gameData.get('EgPS', 228);
+  G.rankLabels = gameData.getStringList(130, assets.japanese);
   G.aboutPict = null;
   G.titlePict = null;
   G.titlePict2 = null;
   G.highScorePict = null;
-  G.highScoreLabel = fork.getStringList(129, assets.japanese);
+  G.highScoreLabel = gameData.getStringList(129, assets.japanese);
 }
 
 export function InitAllSprite() {

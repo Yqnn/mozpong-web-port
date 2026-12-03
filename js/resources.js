@@ -1,8 +1,9 @@
-// Resource-fork reader and asset loader.
+// Runtime game data extracted from the original MozPong 1.0.5 resource fork.
 //
-// The original MozPong 1.0.5 resource fork is shipped unchanged as
-// assets/MozPong.rsrc.  This module implements the classic Mac resource map
-// format, then layers the game-facing resource API on top of it.
+// The original resource fork is not redistributed.  `assets/gamedata.json`
+// contains only the level tables (`DfTy`, `EgPS`), the two string lists used by
+// the high-score screen, and the sound-name -> resource-id map.  Images and
+// audio are pre-decoded PNG/WAV assets.
 
 import { Face } from './engine.js';
 
@@ -38,86 +39,29 @@ function decodeJapanese(bytes) {
   }
 }
 
-export class ResourceFork {
-  constructor(buffer) {
-    this.buf = new Uint8Array(buffer);
-    const dv = new DataView(buffer);
-    const dataOff = dv.getUint32(0);
-    const mapOff = dv.getUint32(4);
-    const mapLen = dv.getUint32(12);
-    this.dataOff = dataOff;
-    this.mapOff = mapOff;
-    this.map = new DataView(buffer, mapOff, mapLen);
-    const typeList = this.map.getUint16(24);
-    const nTypes = this.map.getUint16(typeList) + 1;
-    this.types = new Map();
-    for (let i = 0; i < nTypes; i++) {
-      const off = typeList + 2 + i * 8;
-      const type = String.fromCharCode(
-        this.map.getUint8(off), this.map.getUint8(off + 1),
-        this.map.getUint8(off + 2), this.map.getUint8(off + 3));
-      const count = this.map.getUint16(off + 4) + 1;
-      const refOff = this.map.getUint16(off + 6);
-      const refs = new Map();
-      const nameList = this.map.getUint16(26);
-      for (let j = 0; j < count; j++) {
-        const e = typeList + refOff + j * 12;
-        const id = this.map.getInt16(e);
-        const nameOff = this.map.getInt16(e + 2);
-        const attrData = this.map.getUint32(e + 4);
-        const dataOff2 = (attrData & 0xffffff) + dataOff;
-        const len = dv.getUint32(dataOff2);
-        let name = null;
-        if (nameOff !== -1) {
-          const no = this.mapOff + nameList + nameOff;
-          const nlen = this.buf[no];
-          name = decodeRoman(this.buf.subarray(no + 1, no + 1 + nlen));
-        }
-        refs.set(id, {
-          id,
-          name,
-          attrs: (attrData >>> 24) & 0xff,
-          data: this.buf.subarray(dataOff2 + 4, dataOff2 + 4 + len),
-        });
-      }
-      this.types.set(type, refs);
+export class GameData {
+  constructor(raw) {
+    this.dfTy = (raw.dfTy ?? []).map(decodeBase64);
+    this.egps = (raw.egps ?? []).map(decodeBase64);
+    this.egpsGameOver = decodeBase64(raw.egpsGameOver ?? '');
+    this.strings = new Map();
+    for (const [id, encoded] of Object.entries(raw.strings ?? {})) {
+      this.strings.set(+id, decodeBase64(encoded));
     }
+    this.sounds = raw.sounds ?? {};
   }
 
   get(type, id) {
-    return this.types.get(type)?.get(id)?.data ?? null;
-  }
-
-  getByName(type, name) {
-    const refs = this.types.get(type);
-    if (!refs) return null;
-    for (const r of refs.values()) {
-      if (r.name === name) return r.data;
+    if (type === 'DfTy') return this.dfTy[id - 128] ?? null;
+    if (type === 'EgPS') {
+      return id === 228 ? this.egpsGameOver : this.egps[id - 128] ?? null;
     }
     return null;
-  }
-
-  idByName(type, name) {
-    const refs = this.types.get(type);
-    if (!refs) return null;
-    for (const r of refs.values()) {
-      if (r.name === name) return r.id;
-    }
-    return null;
-  }
-
-  nameOf(type, id) {
-    return this.types.get(type)?.get(id)?.name ?? null;
-  }
-
-  readPString(off) {
-    const len = this.buf[off];
-    return decodeRoman(this.buf.subarray(off + 1, off + 1 + len));
   }
 
   // STR# resource: short count followed by Pascal strings.
   getStringList(id, japanese = false) {
-    const data = this.get('STR#', id);
+    const data = this.strings.get(id | 0);
     if (!data) return [];
     const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
     const count = dv.getUint16(0);
@@ -136,13 +80,16 @@ export class ResourceFork {
     return this.getStringList(listId, japanese)[index - 1] ?? '';
   }
 
-  getString(id, japanese = false) {
-    const data = this.get('STR ', id);
-    if (!data) return '';
-    const len = data[0];
-    const bytes = data.subarray(1, 1 + len);
-    return japanese ? decodeJapanese(bytes) : decodeRoman(bytes);
+  idByName(type, name) {
+    return type === 'snd ' ? (this.sounds[name] ?? null) : null;
   }
+}
+
+function decodeBase64(text) {
+  const bin = atob(text);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
 }
 
 // ---------------------------------------------------------------------------
@@ -194,7 +141,7 @@ export async function loadPictureUrl(url) {
 export class Assets {
   constructor() {
     this.manifest = null;
-    this.fork = null;
+    this.gameData = null;
     this.pictures = new Map(); // PICT id -> ImageData-like
     this.icons = new Map();    // cicn id -> ImageData-like
     this.facesPP = new Map();  // "color:mask" -> Face
@@ -205,12 +152,12 @@ export class Assets {
   }
 
   async load() {
-    const [manifest, rsrc] = await Promise.all([
+    const [manifest, gameData] = await Promise.all([
       fetch('assets/manifest.json').then(r => r.json()),
-      fetch('assets/MozPong.rsrc').then(r => r.arrayBuffer()),
+      fetch('assets/gamedata.json').then(r => r.json()),
     ]);
     this.manifest = manifest;
-    this.fork = new ResourceFork(rsrc);
+    this.gameData = new GameData(gameData);
     for (const [id, url] of Object.entries(manifest.snd)) this.audioUrls.set(+id, url);
     return this;
   }

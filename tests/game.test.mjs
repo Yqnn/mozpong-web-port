@@ -1,5 +1,5 @@
 import { Face, SAT, Sprite, Framebuffer } from '../js/engine.js';
-import { ResourceFork } from '../js/resources.js';
+import { GameData } from '../js/resources.js';
 import fs from 'node:fs';
 import {
   G, sat, setAssets, initResources, MakeMathTbl, LoadSounds, InitAllSprite,
@@ -8,12 +8,12 @@ import {
 
 const blank = (w, h) => ({ width: w, height: h, data: new Uint8ClampedArray(w * h * 4) });
 
-const rsrcBytes = new Uint8Array(fs.readFileSync('public/assets/MozPong.rsrc'));
-const fork = new ResourceFork(rsrcBytes.buffer);
+const gameData = new GameData(JSON.parse(
+  fs.readFileSync('public/assets/gamedata.json', 'utf8')));
 
 const assets = {
   japanese: false,
-  fork,
+  gameData,
   getPictureSync: (id) => blank(id === 129 ? 512 : 64, id === 129 ? 400 : 64),
   getFacePPSync: () => new Face(32, 32),
   getFaceCicnSync: () => new Face(16, 16),
@@ -39,7 +39,7 @@ G.mouseV = 0; G.mouseH = 0;
 sat.fb = new Framebuffer(512, 400);
 sat.background = assets.getPictureSync(129);
 
-initResources(fork);
+initResources(gameData);
 MakeMathTbl();
 LoadSounds();
 InitAllSprite();

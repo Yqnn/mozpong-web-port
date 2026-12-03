@@ -65,7 +65,7 @@ project path.
 | `js/resources.js` | classic Mac resource-fork parser and image loader |
 | `js/game.js` | game globals and translated game functions |
 | `js/audio.js` | Web Audio effects and the MUSL `snd 10000` theme |
-| `public/assets/` | runtime resource fork, PNG/WAV assets and `manifest.json` |
+| `public/assets/` | generated PNG/WAV assets plus the compact `gamedata.json` tables |
 | `tests/` | headless smoke tests |
 
 ### Accuracy notes
@@ -94,8 +94,10 @@ project path.
 | Caveman Sound System | David Hay | original terms |
 
 MozPong is free software by Akira Nagamatsu. The original application, manual
-and licence terms are not part of this repository; the resource fork is
-included only as the runtime data needed by the port.
+and licence terms are not part of this repository. The small runtime tables
+needed by the port (`DfTy`, `EgPS`, two `STR#` lists and the sound-name map)
+were extracted into `public/assets/gamedata.json`; the original resource fork
+is not redistributed.
 
 ## Licence
 
