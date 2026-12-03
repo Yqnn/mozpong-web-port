@@ -50,6 +50,7 @@ const MOBILE_LAYOUT = {
 const MOBILE_W = 376;
 const MOBILE_H = 584; // 14 px top pad + 170 px HUD + 400 px playfield
 let layoutMode = 'desktop';
+let sidePanelHovered = false;
 let mobileFb = null;
 let mobileBg = null;
 
@@ -531,6 +532,15 @@ function abortGame() {
   finishRun();
 }
 
+function setMenuPeek(peek) {
+  const panel = document.getElementById('sidePanelWrapper');
+  if (!panel) return;
+  panel.classList.toggle(
+    'menu-peek',
+    peek && panel.classList.contains('collapsed-interactive'),
+  );
+}
+
 function updateMenuBar() {
   const canPause = mode === 'game' && !gameOverHandled;
   const pause = document.getElementById('menu-pause');
@@ -566,9 +576,13 @@ function updateMenuBar() {
     const running = mode === 'game' && !paused && !gameOverHandled;
     panel.classList.toggle('collapsed', running);
     if (running) {
-      setTimeout(() => panel.classList.add('collapsed-interactive'), 300);
+      setTimeout(() => {
+        panel.classList.add('collapsed-interactive');
+        setMenuPeek(sidePanelHovered);
+      }, 300);
     } else {
       panel.classList.remove('collapsed-interactive');
+      setMenuPeek(false);
     }
   }
 }
@@ -770,6 +784,27 @@ if (mobileMenu) {
     document.body.classList.toggle('mobile-controls-expanded');
   };
 }
+const sidePanelWrapper = document.getElementById('sidePanelWrapper');
+if (sidePanelWrapper) {
+  sidePanelWrapper.addEventListener('pointerenter', () => {
+    sidePanelHovered = true;
+    setMenuPeek(true);
+  });
+  sidePanelWrapper.addEventListener('pointerleave', () => {
+    sidePanelHovered = false;
+    setMenuPeek(false);
+  });
+}
+for (const type of ['pointerleave', 'mouseleave']) {
+  document.addEventListener(type, () => {
+    sidePanelHovered = false;
+    setMenuPeek(false);
+  });
+}
+window.addEventListener('blur', () => {
+  sidePanelHovered = false;
+  setMenuPeek(false);
+});
 document.addEventListener('touchstart', (e) => {
   if (!(e.target instanceof Element)) return;
   if (e.target.closest('.side-panel') || e.target.closest('#mobileMenu')) return;
