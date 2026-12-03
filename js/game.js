@@ -64,9 +64,9 @@ export const G = {
   g1170: null,
 
   // handles from InitAllResource
-  dfTy: [],          // g_2854: 32 handles to DfTy resources
-  egps: [],          // g_28D4: 32 handles to EgPS resources
-  egpsGameOver: null,// g_20034: EgPS 228
+  difficultyTables: [], // g_2854: 32 difficulty tables
+  levelLayouts: [],     // g_28D4: 32 egg-field layouts
+  gameOverLayout: null, // g_20034: game-over egg-field layout
   titlePict: null,   // g_2964: PICT 12500
   titlePict2: null,  // g_2960: PICT 12501
   aboutPict: null,   // g_295C: PICT 140
@@ -362,7 +362,7 @@ export function LoadSounds() {
     ['kingHit', 'KingHit'], ['oh', 'Oh'], ['yahoo', 'Yahoo'], ['newHero', 'NewHero'],
   ];
   for (const [key, name] of names) {
-    G.sounds[key] = assets.gameData.idByName('snd ', name) ?? 0;
+    G.sounds[key] = assets.gameData.soundId(name) ?? 0;
   }
 }
 
@@ -373,7 +373,7 @@ export function SetUpDifficulty(stage) {
   let s = stage - 1;
   if (s < 0) s = 0;
   if (s > 0x1f) s = 0x1f;
-  const data = G.dfTy[s];
+  const data = G.difficultyTables[s];
   if (!data) return;
   const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
   G.diffSpeed = dv.getInt16(0);
@@ -391,7 +391,7 @@ export function SetupGloval() {
 }
 
 export function makeEggField(level) {
-  const data = level === 32 ? G.egpsGameOver : G.egps[level];
+  const data = level === 32 ? G.gameOverLayout : G.levelLayouts[level];
   if (!data) return;
   const count = G.eggCount;
   for (let row = 0; row < 12; row++) {
@@ -2439,19 +2439,18 @@ export function MakeMathTbl() {
 }
 
 export function initResources(gameData) {
-  G.dfTy = [];
-  G.egps = [];
+  G.difficultyTables = [];
+  G.levelLayouts = [];
   for (let i = 0; i < 32; i++) {
-    G.dfTy[i] = gameData.get('DfTy', 128 + i);
-    G.egps[i] = gameData.get('EgPS', 128 + i);
+    G.difficultyTables[i] = gameData.difficultyTables[i] ?? null;
+    G.levelLayouts[i] = gameData.levelLayouts[i] ?? null;
   }
-  G.egpsGameOver = gameData.get('EgPS', 228);
-  G.rankLabels = gameData.getStringList(130, assets.japanese);
+  G.gameOverLayout = gameData.gameOverLayout;
+  G.rankLabels = gameData.rankLabels;
   G.aboutPict = null;
   G.titlePict = null;
   G.titlePict2 = null;
   G.highScorePict = null;
-  G.highScoreLabel = gameData.getStringList(129, assets.japanese);
 }
 
 export function InitAllSprite() {
@@ -3315,9 +3314,9 @@ export function SetUpElement() {
 // ---------------------------------------------------------------------------
 const SAVE_SKIP_KEYS = new Set([
   'pref', 'input', 'audio', 'sat', 'onSavePref',
-  'dfTy', 'egps', 'egpsGameOver', 'titlePict', 'titlePict2',
-  'aboutPict', 'highScorePict', 'titleWindow', 'rankLabels',
-  'highScoreLabel', 'sounds', 'soundHandles', 'g2E08', 'g1E24',
+  'difficultyTables', 'levelLayouts', 'gameOverLayout', 'titlePict', 'titlePict2',
+  'aboutPict', 'highScorePict', 'titleWindow', 'rankLabels', 'sounds',
+  'soundHandles', 'g2E08', 'g1E24',
   'g1E28', 'g1E2C', 'sinTable', 'cosTable',
 ]);
 

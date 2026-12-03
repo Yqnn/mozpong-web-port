@@ -1,87 +1,23 @@
 // Runtime game data extracted from the original MozPong 1.0.5 resource fork.
 //
 // The original resource fork is not redistributed.  `assets/gamedata.json`
-// contains only the level tables (`DfTy`, `EgPS`), the two string lists used by
-// the high-score screen, and the sound-name -> resource-id map.  Images and
-// audio are pre-decoded PNG/WAV assets.
+// contains only the difficulty tables, level layouts, the game-over layout,
+// rank labels, and the sound-name -> resource-id map.  Images and audio are
+// pre-decoded PNG/WAV assets.
 
 import { Face } from './engine.js';
 
-const ROMAN = (() => {
-  // MacRoman high half.  Only the printable characters used by the game.
-  const high = [
-    'Ä', 'Å', 'Ç', 'É', 'Ñ', 'Ö', 'Ü', 'á', 'à', 'â', 'ä', 'ã', 'å', 'ç', 'é', 'è',
-    'ê', 'ë', 'í', 'ì', 'î', 'ï', 'ñ', 'ó', 'ò', 'ô', 'ö', 'õ', 'ú', 'ù', 'û', 'ü',
-    '†', '°', '¢', '£', '§', '•', '¶', 'ß', '®', '©', '™', '´', '¨', '≠', 'Æ', 'Ø',
-    '∞', '±', '≤', '≥', '¥', 'µ', '∂', 'Σ', 'Π', 'π', '∫', 'ª', 'º', 'Ω', 'æ', 'ø',
-    '¿', '¡', '¬', '√', 'ƒ', '≈', '∆', '«', '»', '…', ' ', 'À', 'Ã', 'Õ', 'Œ', 'œ',
-    '–', '—', '“', '”', '‘', '’', '÷', '◊', 'ÿ', 'Ÿ', '⁄', '€', '‹', '›', 'ﬁ', 'ﬂ',
-    '‡', '·', '‚', '„', '‰', 'Â', 'Ê', 'Á', 'Ë', 'È', 'Í', 'Î', 'Ï', 'Ì', 'Ó', 'Ô',
-    '', 'Ò', 'Ú', 'Û', 'Ù', 'ı', 'ˆ', '˜', '¯', '˘', '˙', '˚', '¸', '˝', '˛', 'ˇ',
-  ];
-  return high;
-})();
-
-function decodeRoman(bytes) {
-  let s = '';
-  for (const b of bytes) {
-    if (b < 0x80) s += String.fromCharCode(b);
-    else s += ROMAN[b - 0x80] ?? '?';
-  }
-  return s;
-}
-
-function decodeJapanese(bytes) {
-  try {
-    return new TextDecoder('shift_jis').decode(bytes);
-  } catch {
-    return decodeRoman(bytes);
-  }
-}
-
 export class GameData {
   constructor(raw) {
-    this.dfTy = (raw.dfTy ?? []).map(decodeBase64);
-    this.egps = (raw.egps ?? []).map(decodeBase64);
-    this.egpsGameOver = decodeBase64(raw.egpsGameOver ?? '');
-    this.strings = new Map();
-    for (const [id, encoded] of Object.entries(raw.strings ?? {})) {
-      this.strings.set(+id, decodeBase64(encoded));
-    }
+    this.difficultyTables = (raw.difficultyTables ?? []).map(decodeBase64);
+    this.levelLayouts = (raw.levelLayouts ?? []).map(decodeBase64);
+    this.gameOverLayout = decodeBase64(raw.gameOverLayout ?? '');
+    this.rankLabels = raw.rankLabels ?? [];
     this.sounds = raw.sounds ?? {};
   }
 
-  get(type, id) {
-    if (type === 'DfTy') return this.dfTy[id - 128] ?? null;
-    if (type === 'EgPS') {
-      return id === 228 ? this.egpsGameOver : this.egps[id - 128] ?? null;
-    }
-    return null;
-  }
-
-  // STR# resource: short count followed by Pascal strings.
-  getStringList(id, japanese = false) {
-    const data = this.strings.get(id | 0);
-    if (!data) return [];
-    const dv = new DataView(data.buffer, data.byteOffset, data.byteLength);
-    const count = dv.getUint16(0);
-    const out = [];
-    let p = 2;
-    for (let i = 0; i < count; i++) {
-      const len = data[p++];
-      const bytes = data.subarray(p, p + len);
-      p += len;
-      out.push(japanese ? decodeJapanese(bytes) : decodeRoman(bytes));
-    }
-    return out;
-  }
-
-  getIndString(listId, index, japanese = false) {
-    return this.getStringList(listId, japanese)[index - 1] ?? '';
-  }
-
-  idByName(type, name) {
-    return type === 'snd ' ? (this.sounds[name] ?? null) : null;
+  soundId(name) {
+    return this.sounds[name] ?? null;
   }
 }
 
@@ -148,7 +84,6 @@ export class Assets {
     this.facesCicn = new Map();
     this.sounds = new Map();   // id -> AudioBuffer (filled by audio.js)
     this.audioUrls = new Map();
-    this.japanese = false;
   }
 
   async load() {

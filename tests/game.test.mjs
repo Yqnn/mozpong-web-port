@@ -44,7 +44,7 @@ MakeMathTbl();
 LoadSounds();
 InitAllSprite();
 startGame(1);
-console.log('egps0', G.egps[0]?.length, Array.from(G.egps[0]||[]).filter(x=>x).length, 'eggCount', G.eggCount);
+console.log('levelLayout0', G.levelLayouts[0]?.length, Array.from(G.levelLayouts[0]||[]).filter(x=>x).length, 'eggCount', G.eggCount);
 console.log('after startGame score', G.score, 'butaStarted', G.butaStarted, 'state', G.gameState);
 
 console.log('sprites after start:', countSprites());

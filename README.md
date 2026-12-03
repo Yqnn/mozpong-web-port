@@ -95,9 +95,9 @@ project path.
 
 MozPong is free software by Akira Nagamatsu. The original application, manual
 and licence terms are not part of this repository. The small runtime tables
-needed by the port (`DfTy`, `EgPS`, two `STR#` lists and the sound-name map)
-were extracted into `public/assets/gamedata.json`; the original resource fork
-is not redistributed.
+needed by the port (difficulty tables, level layouts, rank labels and the
+sound-name map) were extracted into `public/assets/gamedata.json`; the original
+resource fork is not redistributed.
 
 ## Licence
 
