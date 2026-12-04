@@ -140,6 +140,13 @@ body:has(.side-panel-wrapper.collapsed:not(.menu-peek)) .main-container {
   min-height: 0;
   overflow-y: auto;
   padding: 12px;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+
+.side-panel-scroll * {
+  touch-action: pan-y;
 }
 
 .enable-transition .side-panel {
@@ -574,8 +581,6 @@ kbd {
   }
 
   .side-panel {
-    width: min(280px, 90vw);
-    min-width: 0;
     transform: translateX(calc(100% + 20px));
     pointer-events: none;
   }
@@ -715,4 +720,12 @@ kbd {
   height: 100%;
   background: repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 4px);
   transition: width 0.1s linear;
+}
+
+/* Landscape iOS leaves the home-indicator area at the bottom; lift the
+   mobile buttons a little so they do not sit against it. */
+@media (orientation: landscape) {
+  .mobile-controls-inner {
+    bottom: max(32px, env(safe-area-inset-bottom));
+  }
 }
