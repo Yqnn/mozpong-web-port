@@ -51,6 +51,7 @@ const MOBILE_W = 376;
 const MOBILE_H = 584; // 14 px top pad + 170 px HUD + 400 px playfield
 let layoutMode = 'desktop';
 let sidePanelHovered = false;
+let panelTimer = 0;
 let mobileFb = null;
 let mobileBg = null;
 
@@ -521,6 +522,12 @@ function togglePause() {
   updateMenuBar();
 }
 
+// Idempotent pause used when the window loses focus or the page is hidden.
+function pauseGame() {
+  if (mode !== 'game' || paused || gameOverHandled) return;
+  togglePause();
+}
+
 // Abort ends the current run immediately, like the Abort action in the
 // Tetris Max port.  It still goes through the normal game-over path, so a
 // qualifying score gets the same high-score prompt as a natural game over.
@@ -573,12 +580,19 @@ function updateMenuBar() {
 
   const panel = document.getElementById('sidePanelWrapper');
   if (panel) {
+    if (panelTimer) {
+      window.clearTimeout(panelTimer);
+      panelTimer = 0;
+    }
     const running = mode === 'game' && !paused && !gameOverHandled;
     panel.classList.toggle('collapsed', running);
     if (running) {
-      setTimeout(() => {
-        panel.classList.add('collapsed-interactive');
-        setMenuPeek(sidePanelHovered);
+      panelTimer = window.setTimeout(() => {
+        panelTimer = 0;
+        if (panel.classList.contains('collapsed')) {
+          panel.classList.add('collapsed-interactive');
+          setMenuPeek(sidePanelHovered);
+        }
       }, 300);
     } else {
       panel.classList.remove('collapsed-interactive');
@@ -804,6 +818,7 @@ for (const type of ['pointerleave', 'mouseleave']) {
 window.addEventListener('blur', () => {
   sidePanelHovered = false;
   setMenuPeek(false);
+  pauseGame();
 });
 document.addEventListener('touchstart', (e) => {
   if (!(e.target instanceof Element)) return;
@@ -814,7 +829,7 @@ document.body.classList.add('enable-transition');
 
 canvas.addEventListener('click', () => { audio.init(); audio.resume(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') saveGame();
+  if (document.visibilityState === 'hidden') pauseGame();
 });
 window.addEventListener('beforeunload', saveGame);
 
