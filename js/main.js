@@ -13,6 +13,11 @@ canvas.width = SCREEN_W;
 canvas.height = SCREEN_H;
 const ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
 const overlay = document.getElementById('overlay');
+const stageOverlay = document.getElementById('stageOverlay');
+const stagePrompt = document.getElementById('stagePrompt');
+const stageInput = document.getElementById('stageInput');
+const stageOk = document.getElementById('stageOk');
+const stageCancel = document.getElementById('stageCancel');
 
 const input = new Input(canvas);
 G.input = input;
@@ -22,6 +27,7 @@ let audio;
 let mode = 'title'; // title | game
 let paused = false;
 let gameOverHandled = false;
+let stageDialogWasRunning = false;
 let lastTime = 0;
 let accumulator = 0;
 let saveAccumulator = 0;
@@ -439,6 +445,8 @@ function toTitle() {
   mode = 'title';
   clearSavedGame();
   closeMobileMenu();
+  stageOverlay.hidden = true;
+  stageDialogWasRunning = false;
   audio.stopMusic(0);
   paused = false;
   gameOverHandled = false;
@@ -460,10 +468,20 @@ function toTitle() {
   drawWelcome();
 }
 
+function resetMobilePointer() {
+  if (layoutMode !== 'mobile') return;
+  // Start with a zero relative drag at the position where the intro
+  // animation leaves MozMoz (0xa5).  The previous pointer position could
+  // otherwise pull the character sideways as soon as control begins.
+  input.resetForGame(0xa5, G.moz ? G.moz.baseV : 0x148);
+}
+
 function newGame(stage = 1) {
   closeMobileMenu();
   clearSavedGame();
   saveAccumulator = 0;
+  stageOverlay.hidden = true;
+  stageDialogWasRunning = false;
   setOverlay(null);
   audio.init();
   audio.resume();
@@ -471,12 +489,7 @@ function newGame(stage = 1) {
   paused = false;
   gameOverHandled = false;
   startGame(stage);
-  if (layoutMode === 'mobile') {
-    // Start with a zero relative drag at the position where the intro
-    // animation leaves MozMoz (0xa5).  The title-screen pointer could
-    // otherwise pull the character sideways as soon as control begins.
-    input.resetForGame(0xa5, G.moz ? G.moz.baseV : 0x148);
-  }
+  resetMobilePointer();
   updateMenuBar();
   saveGame();
 }
@@ -619,16 +632,41 @@ function toggleMusic() {
   updateMenuBar();
 }
 
-function selectStage() {
+function acceptStageSelection() {
+  if (stageOverlay.hidden) return;
   let max = Math.min(32, Math.max(1, G.pref.maxStage));
   if (G.pref.maxStage >= 32) max = 32;
-  const last = Math.max(1, Math.min(max, G.pref.lastStageSelection || 1));
-  const value = prompt(`Start at stage (1-${max}):`, String(last));
-  if (value === null) return;
-  const stage = Math.max(1, Math.min(max, parseInt(value, 10) || 1));
+  const parsed = parseInt(stageInput.value, 10);
+  const stage = Math.max(1, Math.min(max, Number.isFinite(parsed) ? parsed : 1));
+  stageOverlay.hidden = true;
+  stageDialogWasRunning = false;
   G.pref.lastStageSelection = stage;
   savePref();
   newGame(stage);
+}
+
+function cancelStageSelection() {
+  if (stageOverlay.hidden) return;
+  stageOverlay.hidden = true;
+  const resume = stageDialogWasRunning;
+  stageDialogWasRunning = false;
+  if (resume) togglePause();
+}
+
+function selectStage() {
+  if (!stageOverlay.hidden) return;
+  if (mode === 'game' && gameOverHandled) return;
+  let max = Math.min(32, Math.max(1, G.pref.maxStage));
+  if (G.pref.maxStage >= 32) max = 32;
+  const last = Math.max(1, Math.min(max, G.pref.lastStageSelection || 1));
+  stagePrompt.textContent = `Start at stage (1-${max}):`;
+  stageInput.value = String(last);
+  stageInput.max = String(max);
+  stageDialogWasRunning = mode === 'game' && !paused && !gameOverHandled;
+  if (stageDialogWasRunning) togglePause();
+  stageOverlay.hidden = false;
+  stageInput.focus();
+  stageInput.select();
 }
 
 function handleShortcuts() {
@@ -726,6 +764,7 @@ async function boot() {
   audio.musicEnabled = !!G.pref.music;
   audio.effectsEnabled = !!G.pref.sound;
   G.onSavePref = savePref;
+  G.onNewLife = resetMobilePointer;
   window.__mozpong = {
     G, sat, assets, audio, input, newGame, toTitle, abortGame,
     snapshotGame, restoreGame, saveGame, clearSavedGame, applyLayout, getMode: () => mode,
@@ -783,6 +822,19 @@ if (layoutSelect) {
   };
 }
 document.getElementById('menu-stage').onclick = () => { selectStage(); closeMobileMenu(); };
+stageOk.onclick = acceptStageSelection;
+stageCancel.onclick = cancelStageSelection;
+stageOverlay.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    e.stopPropagation();
+    acceptStageSelection();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    e.stopPropagation();
+    cancelStageSelection();
+  }
+});
 
 const mobilePause = document.getElementById('mobilePause');
 if (mobilePause) {

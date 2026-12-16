@@ -5,6 +5,11 @@
 // 23 px = 15 px bar half-width + the original 8 px guide offset.
 const MOUSE_X_CORRECTION = 0x17;
 
+// MozMoz and the guide bar clamp their target to this horizontal range.
+// Touch dragging is clamped here as well so surplus drag beyond an edge is
+// discarded instead of accumulating against touchstart.
+const TOUCH_MAX_X = 0x14b;
+
 export class Input {
   constructor(canvas) {
     this.canvas = canvas;
@@ -93,8 +98,23 @@ export class Input {
         const scale = 1.5;
         const dx = (touch.clientX - this.touchStartX) * v.canvasW / r.width * scale;
         const dy = (touch.clientY - this.touchStartY) * v.canvasH / r.height * scale;
-        this.mouseX = Math.round(this.touchBaseX + dx * v.sourceW / v.canvasW);
-        this.mouseY = Math.round(this.touchBaseY + dy * v.sourceH / v.playH);
+        const rawX = this.touchBaseX + dx * v.sourceW / v.canvasW;
+        const rawY = this.touchBaseY + dy * v.sourceH / v.playH;
+        const x = Math.max(0, Math.min(TOUCH_MAX_X, rawX));
+        const y = Math.max(0, Math.min(399, rawY));
+        // Drop overflow at an edge.  The next reverse movement then starts
+        // immediately from the edge instead of having to undo accumulated
+        // finger travel from touchstart.
+        if (rawX !== x) {
+          this.touchBaseX = x;
+          this.touchStartX = touch.clientX;
+        }
+        if (rawY !== y) {
+          this.touchBaseY = y;
+          this.touchStartY = touch.clientY;
+        }
+        this.mouseX = Math.round(x);
+        this.mouseY = Math.round(y);
         this.touchLastX = touch.clientX;
         this.touchLastY = touch.clientY;
         this.clamp();

@@ -195,6 +195,29 @@
       </div>
     </div>
 
+    <div id="stageOverlay" class="modal-overlay" hidden>
+      <div
+        class="dialog stage-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stagePrompt"
+      >
+        <label id="stagePrompt" for="stageInput">Start at stage (1-1):</label>
+        <input
+          id="stageInput"
+          type="text"
+          inputmode="numeric"
+          maxlength="2"
+          autocomplete="off"
+          data-1p-ignore
+        />
+        <div class="dialog-buttons">
+          <button type="button" id="stageCancel">Cancel</button>
+          <button type="button" id="stageOk">OK</button>
+        </div>
+      </div>
+    </div>
+
     <div id="loading">
       <div class="load-panel">
         <img src="assets/loading.png" alt="MozPong" />

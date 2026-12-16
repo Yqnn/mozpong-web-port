@@ -86,8 +86,8 @@
         background: repeating-linear-gradient(45deg, #000 0 2px, #fff 2px 4px);
       }
     </style>
-    <script type="module" crossorigin src="./assets/index-7189DIeK.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DC5utioR.css">
+    <script type="module" crossorigin src="./assets/index-D2uNzpgL.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CdhF5d8U.css">
   <link rel="manifest" href="./manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="./registerSW.js"></script></head>
   <body>
     <div class="main-container">
@@ -192,6 +192,29 @@
             </svg>
             Sponsor
           </a>
+        </div>
+      </div>
+    </div>
+
+    <div id="stageOverlay" class="modal-overlay" hidden>
+      <div
+        class="dialog stage-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="stagePrompt"
+      >
+        <label id="stagePrompt" for="stageInput">Start at stage (1-1):</label>
+        <input
+          id="stageInput"
+          type="text"
+          inputmode="numeric"
+          maxlength="2"
+          autocomplete="off"
+          data-1p-ignore
+        />
+        <div class="dialog-buttons">
+          <button type="button" id="stageCancel">Cancel</button>
+          <button type="button" id="stageOk">OK</button>
         </div>
       </div>
     </div>
