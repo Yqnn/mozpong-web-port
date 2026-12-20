@@ -1180,6 +1180,7 @@ export function HandleMozMoz(sp) {
         const buta = SATNewSprite(-3, sp.h2 + 10, sp.baseV - 0x28, SetupButa);
         G.currentButa = buta;
         G.butaStarted = 1;
+        if (G.onNewLife) G.onNewLife();
         // LAB_10000ecc
         sp.v = sp.baseV;
         sp.h = sp.h2 + sVar12;

@@ -446,6 +446,21 @@ kbd {
    Dialogs (high score entry and score table)
    ------------------------------------------------------------------------- */
 
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+  z-index: 1000;
+  padding: 16px;
+}
+
+.modal-overlay[hidden] {
+  display: none !important;
+}
+
 .dialog {
   background: #ffffff;
   color: #000000;
@@ -532,6 +547,31 @@ kbd {
 .dialog button:active {
   background: #666666;
   color: #ffffff;
+}
+
+.dialog-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.dialog-buttons button {
+  margin: 0;
+}
+
+.stage-dialog {
+  min-width: 260px;
+}
+
+.stage-dialog label {
+  margin-bottom: 6px;
+}
+
+.stage-dialog input {
+  margin: 0 auto;
+  width: 80px;
+  text-align: center;
 }
 
 
